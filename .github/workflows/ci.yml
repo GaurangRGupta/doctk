@@ -1,0 +1,19 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: Sync and test
+        env:
+          UV_LINK_MODE: copy
+        run: |
+          uv sync --extra dev
+          uv run pytest -m "not libreoffice"

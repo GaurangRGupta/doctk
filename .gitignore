@@ -11,3 +11,4 @@ build/
 tmp/
 .ruff_cache/
 _smoke/
+*.spec
