@@ -19,3 +19,7 @@ class HeadingNotFound(HeadingError):
 
 class DuplicateHeading(HeadingError):
     """More than one body heading matched and --nth was not given."""
+
+
+class LibreOfficeNotFound(DoctkError):
+    """LibreOffice is required for page operations but was not found."""

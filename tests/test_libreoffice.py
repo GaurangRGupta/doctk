@@ -1,0 +1,51 @@
+from pathlib import Path
+
+import pytest
+
+from doctk.errors import LibreOfficeNotFound
+from doctk.libreoffice import find_libreoffice
+
+
+def _fake_program(root: Path, *, python_name: str = "python.exe") -> Path:
+    program = root / "program"
+    program.mkdir(parents=True)
+    (program / "soffice.exe").write_bytes(b"")
+    (program / python_name).write_bytes(b"")
+    return program
+
+
+def test_env_var_directory(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    program = _fake_program(tmp_path)
+    monkeypatch.setenv("DOCTK_LIBREOFFICE", str(program))
+    monkeypatch.setattr("doctk.libreoffice._which_soffice", lambda: None)
+    monkeypatch.setattr("doctk.libreoffice._default_windows_candidates", lambda: [])
+    found = find_libreoffice()
+    assert found.program_dir == program
+    assert found.soffice == program / "soffice.exe"
+    assert found.python == program / "python.exe"
+
+
+def test_env_var_soffice_exe(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    program = _fake_program(tmp_path)
+    monkeypatch.setenv("DOCTK_LIBREOFFICE", str(program / "soffice.exe"))
+    monkeypatch.setattr("doctk.libreoffice._which_soffice", lambda: None)
+    monkeypatch.setattr("doctk.libreoffice._default_windows_candidates", lambda: [])
+    found = find_libreoffice()
+    assert found.soffice == program / "soffice.exe"
+
+
+def test_env_var_install_root(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    program = _fake_program(tmp_path / "LibreOffice")
+    monkeypatch.setenv("DOCTK_LIBREOFFICE", str(tmp_path / "LibreOffice"))
+    monkeypatch.setattr("doctk.libreoffice._which_soffice", lambda: None)
+    monkeypatch.setattr("doctk.libreoffice._default_windows_candidates", lambda: [])
+    found = find_libreoffice()
+    assert found.program_dir == program
+
+
+def test_missing_libreoffice(monkeypatch: pytest.MonkeyPatch, tmp_path: Path):
+    monkeypatch.delenv("DOCTK_LIBREOFFICE", raising=False)
+    monkeypatch.setattr("doctk.libreoffice._which_soffice", lambda: None)
+    monkeypatch.setattr("doctk.libreoffice._default_windows_candidates", lambda: [])
+    with pytest.raises(LibreOfficeNotFound, match="LibreOffice"):
+        find_libreoffice()
