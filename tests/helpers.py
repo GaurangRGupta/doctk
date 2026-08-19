@@ -2,10 +2,19 @@
 
 from __future__ import annotations
 
+import base64
+from io import BytesIO
+
 from docx import Document
 from docx.enum.style import WD_STYLE_TYPE
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
+from docx.shared import Inches
+
+# 1x1 PNG
+PNG_1x1 = base64.b64decode(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
+)
 
 
 def _ensure_style(doc: Document, name: str) -> None:
@@ -38,7 +47,9 @@ def _sdt_toc(paragraph_texts: list[str]) -> OxmlElement:
     return sdt
 
 
-def make_lab_manual(*, duplicate_experiment_3: bool = False) -> Document:
+def make_lab_manual(
+    *, duplicate_experiment_3: bool = False, with_image: bool = False
+) -> Document:
     """Lab-manual shaped document: TOC + Experiment 1–4.
 
     The TOC lists ``Experiment 3`` both as a TOC-1 paragraph and inside a
@@ -74,6 +85,8 @@ def make_lab_manual(*, duplicate_experiment_3: bool = False) -> Document:
     table.cell(1, 0).text = "Beaker"
     table.cell(1, 1).text = "1"
     doc.add_paragraph("Procedure text.")
+    if with_image:
+        doc.add_picture(BytesIO(PNG_1x1), width=Inches(0.3))
 
     if duplicate_experiment_3:
         doc.add_heading("Experiment 3", level=1)
