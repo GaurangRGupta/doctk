@@ -6,13 +6,22 @@ Use it like PDFtk: pull out the pages you see in Writer, or pull out a named hea
 
 ## Requirements
 
-- Python 3.11+
-- [uv](https://docs.astral.sh/uv/)
+- Windows 10 or 11 for the winget / release binary
 - [LibreOffice](https://www.libreoffice.org/) for `--pages` and for the page count in `inspect` (heading extract does not need it)
+- Developers: Python 3.11+ and [uv](https://docs.astral.sh/uv/)
 
 ## Install
 
-From this directory:
+### Windows (winget)
+
+```powershell
+winget install GaurangRGupta.doctk
+doctk --version
+```
+
+The first listing has to be accepted into the [winget community repo](https://github.com/microsoft/winget-pkgs). Until that PR is merged, download the `.exe` from [Releases](https://github.com/GaurangRGupta/doctk/releases).
+
+### From this repo (developers)
 
 ```powershell
 .\scripts\install.ps1
@@ -69,3 +78,4 @@ uv run pytest -m libreoffice
 
 - [Command reference](docs/usage.md)
 - [How slicing works](docs/slicing.md)
+- [Releasing to GitHub and winget](docs/release.md)

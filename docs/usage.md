@@ -8,6 +8,15 @@ doctk inspect INPUT
 
 `-o` / `--output` is required for `extract`. doctk never overwrites the source file.
 
+## Version
+
+```text
+doctk --version
+doctk -V
+```
+
+Prints `doctk 0.1.0` (the value of `src/doctk/__init__.py`) and exits.
+
 ## extract
 
 Write a new `.docx` containing only the slice.
