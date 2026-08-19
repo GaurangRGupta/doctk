@@ -35,3 +35,6 @@ link-mode = "copy"
 testpaths = ["tests"]
 pythonpath = ["src", "tests"]
 addopts = "-q"
+markers = [
+    "libreoffice: needs a local LibreOffice install",
+]
