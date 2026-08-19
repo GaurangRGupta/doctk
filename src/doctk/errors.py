@@ -7,3 +7,15 @@ class DoctkError(Exception):
 
 class RangeError(DoctkError, ValueError):
     """A page-range string could not be parsed or resolved."""
+
+
+class HeadingError(DoctkError, ValueError):
+    """A heading could not be found or was ambiguous."""
+
+
+class HeadingNotFound(HeadingError):
+    """No body heading matched the query."""
+
+
+class DuplicateHeading(HeadingError):
+    """More than one body heading matched and --nth was not given."""
