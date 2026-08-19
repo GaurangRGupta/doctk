@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "doctk"
-version = "0.1.0"
+dynamic = ["version"]
 description = "Extract a slice of a Word document into a new Word document"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -23,6 +23,9 @@ dev = [
 
 [project.scripts]
 doctk = "doctk.cli:app"
+
+[tool.hatch.version]
+path = "src/doctk/__init__.py"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/doctk"]

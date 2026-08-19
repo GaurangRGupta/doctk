@@ -3,7 +3,7 @@ from pathlib import Path
 import pytest
 
 from doctk.errors import LibreOfficeNotFound
-from doctk.libreoffice import find_libreoffice
+from doctk.libreoffice import find_libreoffice, helper_script_path
 
 
 def _fake_program(root: Path, *, python_name: str = "python.exe") -> Path:
@@ -81,3 +81,19 @@ def test_helper_sends_absolute_paths(tmp_path: Path, monkeypatch: pytest.MonkeyP
     input_path = Path(args[args.index("--input") + 1])
     assert input_path.is_absolute()
     assert input_path.name == "doc.docx"
+
+
+def test_helper_path_uses_package_file_when_not_frozen():
+    path = helper_script_path()
+    assert path.name == "lo_helper.py"
+    assert path.is_file()
+
+
+def test_helper_path_uses_meipass_when_frozen(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    bundled = tmp_path / "lo_helper.py"
+    bundled.write_text("# frozen helper\n", encoding="utf-8")
+    monkeypatch.setattr("doctk.libreoffice.sys.frozen", True, raising=False)
+    monkeypatch.setattr("doctk.libreoffice.sys._MEIPASS", str(tmp_path), raising=False)
+    assert helper_script_path() == bundled

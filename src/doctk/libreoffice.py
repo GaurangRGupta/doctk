@@ -13,7 +13,21 @@ import sys
 from doctk.errors import DoctkError, LibreOfficeNotFound
 
 _ENV_VAR = "DOCTK_LIBREOFFICE"
-_HELPER = Path(__file__).with_name("lo_helper.py")
+_HELPER_NAME = "lo_helper.py"
+
+
+def helper_script_path() -> Path:
+    """Path to lo_helper.py for LibreOffice's Python.
+
+    When frozen by PyInstaller the file is unpacked under ``sys._MEIPASS``.
+    """
+    if getattr(sys, "frozen", False):
+        meipass = getattr(sys, "_MEIPASS", None)
+        if meipass:
+            bundled = Path(meipass) / _HELPER_NAME
+            if bundled.is_file():
+                return bundled
+    return Path(__file__).with_name(_HELPER_NAME)
 
 
 @dataclass(frozen=True)
@@ -149,7 +163,7 @@ class LibreOfficeHelper:
 
     def _run(self, args: list[str]) -> dict:
         lo = find_libreoffice()
-        command = [str(lo.python), str(_HELPER), *args]
+        command = [str(lo.python), str(helper_script_path()), *args]
         env = os.environ.copy()
         env["PATH"] = str(lo.program_dir) + os.pathsep + env.get("PATH", "")
         try:

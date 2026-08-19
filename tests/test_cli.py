@@ -15,6 +15,18 @@ def _lab(tmp_path: Path) -> Path:
     return path
 
 
+def test_version_long_option():
+    result = runner.invoke(app, ["--version"])
+    assert result.exit_code == 0, result.stdout + result.stderr
+    assert result.stdout.strip() == "doctk 0.1.0"
+
+
+def test_version_short_option():
+    result = runner.invoke(app, ["-V"])
+    assert result.exit_code == 0, result.stdout + result.stderr
+    assert result.stdout.strip() == "doctk 0.1.0"
+
+
 def test_extract_help_names_both_modes():
     result = runner.invoke(app, ["extract", "--help"])
     assert result.exit_code == 0

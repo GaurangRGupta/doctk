@@ -8,6 +8,7 @@ import typer
 
 from docx import Document
 
+from doctk import __version__
 from doctk.errors import DoctkError, LibreOfficeNotFound, RangeError
 from doctk.extract_heading import extract_by_heading
 from doctk.extract_pages import extract_by_pages
@@ -22,8 +23,23 @@ app = typer.Typer(
 )
 
 
+def _show_version(value: bool) -> None:
+    if value:
+        typer.echo(f"doctk {__version__}")
+        raise typer.Exit()
+
+
 @app.callback()
-def _root() -> None:
+def _root(
+    version: bool = typer.Option(
+        False,
+        "--version",
+        "-V",
+        help="Show the version and exit.",
+        callback=_show_version,
+        is_eager=True,
+    ),
+) -> None:
     """Extract a slice of a Word document into a new Word document."""
 
 
