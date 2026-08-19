@@ -49,3 +49,35 @@ def test_missing_libreoffice(monkeypatch: pytest.MonkeyPatch, tmp_path: Path):
     monkeypatch.setattr("doctk.libreoffice._default_windows_candidates", lambda: [])
     with pytest.raises(LibreOfficeNotFound, match="LibreOffice"):
         find_libreoffice()
+
+
+def test_helper_sends_absolute_paths(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    from doctk.libreoffice import LibreOfficeHelper
+
+    program = _fake_program(tmp_path)
+    monkeypatch.setenv("DOCTK_LIBREOFFICE", str(program))
+    monkeypatch.setattr("doctk.libreoffice._which_soffice", lambda: None)
+    monkeypatch.setattr("doctk.libreoffice._default_windows_candidates", lambda: [])
+
+    captured: dict[str, list[str]] = {}
+
+    def fake_run(command, **kwargs):
+        captured["command"] = list(command)
+
+        class Result:
+            returncode = 0
+            stdout = '{"ok": true, "pages": 3}'
+            stderr = ""
+
+        return Result()
+
+    monkeypatch.setattr("doctk.libreoffice.subprocess.run", fake_run)
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "doc.docx").write_bytes(b"x")
+
+    pages = LibreOfficeHelper().count_pages("doc.docx")
+    assert pages == 3
+    args = captured["command"]
+    input_path = Path(args[args.index("--input") + 1])
+    assert input_path.is_absolute()
+    assert input_path.name == "doc.docx"

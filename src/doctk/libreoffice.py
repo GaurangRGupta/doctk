@@ -91,6 +91,15 @@ def _from_hint(hint: Path) -> LibreOffice | None:
     return None
 
 
+def _absolute(path: str | Path) -> str:
+    """Resolve paths before handing them to the helper.
+
+    The helper process starts with cwd set to LibreOffice's program
+    directory, so a relative path would be looked up there.
+    """
+    return str(Path(path).expanduser().resolve())
+
+
 def _first_existing(directory: Path, *names: str) -> Path | None:
     for name in names:
         path = directory / name
@@ -103,7 +112,7 @@ class LibreOfficeHelper:
     """Run lo_helper.py with LibreOffice's bundled Python."""
 
     def count_pages(self, source: str | Path) -> int:
-        payload = self._run(["count", "--input", str(Path(source))])
+        payload = self._run(["count", "--input", _absolute(source)])
         return int(payload["pages"])
 
     def extract_span(
@@ -117,9 +126,9 @@ class LibreOfficeHelper:
             [
                 "extract",
                 "--input",
-                str(Path(source)),
+                _absolute(source),
                 "--output",
-                str(Path(dest)),
+                _absolute(dest),
                 "--start",
                 str(start),
                 "--end",
@@ -132,9 +141,9 @@ class LibreOfficeHelper:
             [
                 "convert",
                 "--input",
-                str(Path(source)),
+                _absolute(source),
                 "--output",
-                str(Path(dest)),
+                _absolute(dest),
             ]
         )
 
