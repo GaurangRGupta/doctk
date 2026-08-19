@@ -105,3 +105,68 @@ def test_missing_heading_exits_1(tmp_path: Path):
     assert result.exit_code == 1
     assert "Appendix" in result.stdout or "Appendix" in result.stderr
     assert not dest.exists()
+
+
+def test_extract_pages_uses_page_extractor(tmp_path: Path, monkeypatch):
+    src = _lab(tmp_path)
+    dest = tmp_path / "out.docx"
+    seen: dict[str, object] = {}
+
+    def fake(source, dest_path, spec, helper=None):
+        seen["spec"] = spec
+        seen["source"] = str(source)
+        Document().save(dest_path)
+
+    monkeypatch.setattr("doctk.cli.extract_by_pages", fake)
+    result = runner.invoke(
+        app,
+        ["extract", str(src), "--pages", "2-4", "-o", str(dest)],
+    )
+    assert result.exit_code == 0, result.stdout + result.stderr
+    assert seen["spec"] == "2-4"
+    assert dest.is_file()
+
+
+def test_invalid_page_range_is_usage_error(tmp_path: Path):
+    src = _lab(tmp_path)
+    result = runner.invoke(
+        app,
+        ["extract", str(src), "--pages", "5-2", "-o", str(tmp_path / "out.docx")],
+    )
+    assert result.exit_code == 2
+    assert "start" in (result.stdout + result.stderr).lower()
+
+
+def test_inspect_lists_body_headings(tmp_path: Path, monkeypatch):
+    src = _lab(tmp_path)
+
+    class FakeHelper:
+        def count_pages(self, source):
+            return 12
+
+    monkeypatch.setattr("doctk.cli.LibreOfficeHelper", FakeHelper)
+    result = runner.invoke(app, ["inspect", str(src)])
+    assert result.exit_code == 0, result.stdout + result.stderr
+    assert "Pages: 12" in result.stdout
+    assert "Experiment 3" in result.stdout
+    assert "Materials" in result.stdout
+    # TOC decoy should not be listed twice / as a heading row only from body
+    assert result.stdout.count("Experiment 3") == 1
+
+
+def test_inspect_without_libreoffice_still_lists_headings(
+    tmp_path: Path, monkeypatch
+):
+    from doctk.errors import LibreOfficeNotFound
+
+    src = _lab(tmp_path)
+
+    class FakeHelper:
+        def count_pages(self, source):
+            raise LibreOfficeNotFound("LibreOffice was not found")
+
+    monkeypatch.setattr("doctk.cli.LibreOfficeHelper", FakeHelper)
+    result = runner.invoke(app, ["inspect", str(src)])
+    assert result.exit_code == 0, result.stdout + result.stderr
+    assert "Pages: unavailable" in result.stdout
+    assert "Experiment 3" in result.stdout

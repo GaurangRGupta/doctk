@@ -6,8 +6,13 @@ from pathlib import Path
 
 import typer
 
-from doctk.errors import DoctkError, RangeError
+from docx import Document
+
+from doctk.errors import DoctkError, LibreOfficeNotFound, RangeError
 from doctk.extract_heading import extract_by_heading
+from doctk.extract_pages import extract_by_pages
+from doctk.headings import list_body_headings
+from doctk.libreoffice import LibreOfficeHelper
 
 app = typer.Typer(
     name="doctk",
@@ -81,8 +86,41 @@ def extract(
             extract_by_heading(input_file, output, heading, nth=nth)
             typer.echo(f"Wrote {output}")
             return
-        _fail_runtime("page extract is not implemented yet")
+        extract_by_pages(input_file, output, pages)
+        typer.echo(f"Wrote {output}")
     except RangeError as exc:
         _fail_usage(str(exc))
     except DoctkError as exc:
         _fail_runtime(str(exc))
+
+
+@app.command()
+def inspect(
+    input_file: Path = typer.Argument(
+        ...,
+        exists=True,
+        dir_okay=False,
+        readable=True,
+        help="Word document to inspect.",
+        show_default=False,
+    ),
+) -> None:
+    """Show page count and body headings (skips the table of contents)."""
+    try:
+        document = Document(str(input_file))
+    except Exception as exc:
+        _fail_runtime(f"could not open {input_file}: {exc}")
+
+    try:
+        pages = LibreOfficeHelper().count_pages(input_file)
+        typer.echo(f"Pages: {pages}")
+    except (LibreOfficeNotFound, DoctkError) as exc:
+        typer.echo(f"Pages: unavailable ({exc})")
+
+    headings = list_body_headings(document)
+    typer.echo("Headings:")
+    if not headings:
+        typer.echo("  (none)")
+        return
+    for hit in headings:
+        typer.echo(f"  H{hit.level + 1}  {hit.text}")
